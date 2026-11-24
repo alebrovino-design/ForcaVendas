@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
+import android.text.InputFilter
 import android.text.TextWatcher
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -66,6 +67,7 @@ class ClientProductsFragment : Fragment() {
     private var pendingFinalizeCondition: PaymentConditionService.Condition? = null
     private var pendingFinalizeSaleType: String = "BO"
     private var pendingFinalizeCompany: CompanyLocalRepository.Company? = null
+    private var pendingFinalizeObservation: String = ""
     private var previousSoftInputMode: Int? = null
     private var keyboardVisible = false
     private var focusedQuantity: TextInputEditText? = null
@@ -81,6 +83,8 @@ class ClientProductsFragment : Fragment() {
         pendingFinalizeCondition = null
         val saleType = pendingFinalizeSaleType
         pendingFinalizeCompany = null
+        val observation = pendingFinalizeObservation
+        pendingFinalizeObservation = ""
         if (items != null && condition != null && company != null) {
             val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
                 permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
@@ -91,7 +95,7 @@ class ClientProductsFragment : Fragment() {
                     Toast.LENGTH_LONG
                 ).show()
             }
-            saveOrderDraft(items, condition, saleType, getCurrentLocation(), company)
+            saveOrderDraft(items, condition, saleType, getCurrentLocation(), company, observation)
         }
     }
 
@@ -761,7 +765,6 @@ class ClientProductsFragment : Fragment() {
             .groupBy { it.productGroupId }
             .forEach { (groupId, groupItems) ->
                 val soldQuantity = groupItems.sumOf { it.soldQuantity }
-                val currentBonusQuantity = groupItems.sumOf { it.bonusQuantity }
                 val limit = BonusConfigurationService.getBonusLimit(
                     requireContext(),
                     regionId,
@@ -773,10 +776,13 @@ class ClientProductsFragment : Fragment() {
                     val price = item.price.replace(",", ".").toDoubleOrNull() ?: 0.0
                     price * item.soldQuantity
                 }
+                val bonusAmount = groupItems.sumOf { item ->
+                    val price = item.price.replace(",", ".").toDoubleOrNull() ?: 0.0
+                    price * item.bonusQuantity
+                }
                 configuredAmount += BonusConfigurationService.calculateBonifiableAmount(
-                    soldQuantity,
                     soldAmount,
-                    currentBonusQuantity,
+                    bonusAmount,
                     limit.bonusPercent
                 )
             }
@@ -989,32 +995,39 @@ class ClientProductsFragment : Fragment() {
         }
     }
 
-    private fun getSavedOfflinePayment(): Pair<String, String> {
-        val mobileId = editOrderMobileId.toLongOrNull() ?: return Pair("", "")
+    private data class SavedOrderDetails(
+        val paymentConditionId: String = "",
+        val saleType: String = "",
+        val observation: String = ""
+    )
+
+    private fun getSavedOfflineOrderDetails(): SavedOrderDetails {
+        val mobileId = editOrderMobileId.toLongOrNull() ?: return SavedOrderDetails()
         val preferences = requireContext().getSharedPreferences("forca_vendas", 0)
         val drafts = try {
             org.json.JSONArray(preferences.getString("order_drafts_json", "[]") ?: "[]")
         } catch (_: Exception) {
-            return Pair("", "")
+            return SavedOrderDetails()
         }
         for (index in 0 until drafts.length()) {
             val order = drafts.optJSONObject(index)?.optJSONObject("sdtPedidoAppVenda")
                 ?: continue
             if (order.optLong("PedidoMobId", 0L) == mobileId) {
-                return Pair(
+                return SavedOrderDetails(
                     order.optString("PedidoCondicaoPgtoId"),
-                    order.optString("PedidoTipoVenda")
+                    order.optString("PedidoTipoVenda"),
+                    order.optString("PedidoObs")
                 )
             }
         }
-        return Pair("", "")
+        return SavedOrderDetails()
     }
 
     private fun showPaymentConditionDialog(
         items: List<ClientCartService.CartItem>,
         orderTotal: Double
     ) {
-        val savedPaymentBeforeValidation = getSavedOfflinePayment()
+        val savedOrder = getSavedOfflineOrderDetails()
         val allConditions = PaymentConditionService.load(requireContext())
         val available = allConditions
             .filter { orderTotal >= it.minimumValue }
@@ -1024,10 +1037,10 @@ class ClientProductsFragment : Fragment() {
                 }.thenBy { it.minimumValue }
             )
             .toMutableList()
-        if (savedPaymentBeforeValidation.first.isNotBlank() &&
-            available.none { it.id == savedPaymentBeforeValidation.first }
+        if (savedOrder.paymentConditionId.isNotBlank() &&
+            available.none { it.id == savedOrder.paymentConditionId }
         ) {
-            allConditions.firstOrNull { it.id == savedPaymentBeforeValidation.first }
+            allConditions.firstOrNull { it.id == savedOrder.paymentConditionId }
                 ?.let { available.add(0, it) }
         }
 
@@ -1045,9 +1058,8 @@ class ClientProductsFragment : Fragment() {
             "${condition.description} - $parcelLabel"
         }
         var selectedIndex = 0
-        val savedPayment = getSavedOfflinePayment()
         val savedConditionIndex = available.indexOfFirst { condition ->
-            savedPayment.first.isNotBlank() && condition.id == savedPayment.first
+            savedOrder.paymentConditionId.isNotBlank() && condition.id == savedOrder.paymentConditionId
         }.takeIf { it >= 0 } ?: 0
         selectedIndex = savedConditionIndex
 
@@ -1069,6 +1081,22 @@ class ClientProductsFragment : Fragment() {
         container.addView(TextView(requireContext()).apply {
             text = "Pedido: ${formatCurrency(orderTotal.toString())}"
             setTypeface(typeface, Typeface.BOLD)
+        })
+
+        val observationInput = TextInputEditText(requireContext()).apply {
+            filters = arrayOf(InputFilter.LengthFilter(100))
+            setSingleLine(true)
+            setText(savedOrder.observation)
+        }
+        container.addView(TextInputLayout(requireContext()).apply {
+            hint = "Observação"
+            isCounterEnabled = true
+            counterMaxLength = 100
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(12) }
+            addView(observationInput)
         })
 
         val spinner = Spinner(requireContext()).apply {
@@ -1094,7 +1122,7 @@ class ClientProductsFragment : Fragment() {
             "TR - TRANSFERENCIA",
             "PX - DEPÓSITO"
         )
-        val savedSaleType = savedPayment.second
+        val savedSaleType = savedOrder.saleType
         var selectedSaleType = savedSaleType.ifBlank { "BO" }
         val saleTypeSpinner = Spinner(requireContext()).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -1165,12 +1193,15 @@ class ClientProductsFragment : Fragment() {
         }
         updateInstallmentsPreview()
 
+        val scroll = androidx.core.widget.NestedScrollView(requireContext()).apply {
+            addView(container)
+        }
         AlertDialog.Builder(requireContext())
             .setTitle("Condição de pagamento")
-            .setView(container)
+            .setView(scroll)
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Confirmar") { _, _ ->
-                finalizeOrder(items, available[selectedIndex], selectedSaleType, company)
+                finalizeOrder(items, available[selectedIndex], selectedSaleType, company, observationInput.text.toString())
             }
             .show()
     }
@@ -1225,7 +1256,8 @@ class ClientProductsFragment : Fragment() {
         items: List<ClientCartService.CartItem>,
         paymentCondition: PaymentConditionService.Condition,
         saleType: String,
-        company: CompanyLocalRepository.Company
+        company: CompanyLocalRepository.Company,
+        observation: String
     ) {
         val hasFineLocation = ContextCompat.checkSelfPermission(
             requireContext(),
@@ -1237,12 +1269,13 @@ class ClientProductsFragment : Fragment() {
         ) == PackageManager.PERMISSION_GRANTED
 
         if (hasFineLocation || hasCoarseLocation) {
-            saveOrderDraft(items, paymentCondition, saleType, getCurrentLocation(), company)
+            saveOrderDraft(items, paymentCondition, saleType, getCurrentLocation(), company, observation)
         } else {
             pendingFinalizeItems = items
             pendingFinalizeCondition = paymentCondition
             pendingFinalizeSaleType = saleType
             pendingFinalizeCompany = company
+            pendingFinalizeObservation = observation
             locationPermissionLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -1286,10 +1319,11 @@ class ClientProductsFragment : Fragment() {
         paymentCondition: PaymentConditionService.Condition,
         saleType: String,
         location: String,
-        company: CompanyLocalRepository.Company
+        company: CompanyLocalRepository.Company,
+        observation: String
     ) {
         try {
-            saveOrderDraftSafely(items, paymentCondition, saleType, location, company)
+            saveOrderDraftSafely(items, paymentCondition, saleType, location, company, observation)
         } catch (exception: Exception) {
             Log.e("ClientProductsFragment", "Erro ao finalizar pedido", exception)
             if (exception is OperationNotFoundException) {
@@ -1344,7 +1378,8 @@ class ClientProductsFragment : Fragment() {
         paymentCondition: PaymentConditionService.Condition,
         saleType: String,
         location: String,
-        company: CompanyLocalRepository.Company
+        company: CompanyLocalRepository.Company,
+        observation: String
     ) {
         val preferences = requireContext().getSharedPreferences("forca_vendas", 0)
         val draftsJson = preferences.getString("order_drafts_json", "[]") ?: "[]"
@@ -1615,7 +1650,7 @@ class ClientProductsFragment : Fragment() {
             put("PedidoRepresentanteMobId", 0)
             put("PedidoRepresentanteId", userId.toIntOrNull() ?: 0)
             put("PedidoRepresentanteNome", username)
-            put("PedidoObs", "")
+            put("PedidoObs", observation)
             put("PedidoFaturado", false)
             put("PedidoCancelado", 0)
             put("PedidoDtFaturamento", "0000-00-00")

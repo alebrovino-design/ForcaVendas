@@ -100,15 +100,10 @@ object BonusConfigurationService {
     ): Double = soldQuantity * (bonusPercent + extraPercent) / 100.0
 
     internal fun calculateBonifiableAmount(
-        soldQuantity: Double,
         soldAmount: Double,
-        bonusQuantity: Double,
+        bonusAmount: Double,
         bonusPercent: Double
-    ): Double {
-        if (soldQuantity <= 0.0) return 0.0
-        val baseBonus = soldQuantity * bonusPercent / 100.0
-        return (baseBonus - bonusQuantity) * (soldAmount / soldQuantity)
-    }
+    ): Double = soldAmount * bonusPercent / 100.0 - bonusAmount
 
     data class BonusLimit(
         val threshold: Double,

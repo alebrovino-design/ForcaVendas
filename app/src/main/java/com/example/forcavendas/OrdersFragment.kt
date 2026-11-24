@@ -1295,6 +1295,24 @@ class OrdersFragment : Fragment() {
                 y += 14f
             }
 
+            val observation = firstValue(order, "PedidoObs")
+            if (observation.isNotBlank()) {
+                val observationText = "Observação: $observation"
+                val layout = android.text.StaticLayout.Builder.obtain(
+                    observationText,
+                    0,
+                    observationText.length,
+                    android.text.TextPaint(smallPaint),
+                    (columns.last() - columns.first()).toInt()
+                ).setIncludePad(false).build()
+                val observationTop = y - smallPaint.textSize
+                canvas!!.save()
+                canvas!!.translate(columns.first(), observationTop)
+                layout.draw(canvas!!)
+                canvas!!.restore()
+                y = observationTop + layout.height + 8f
+            }
+
             drawItemTable("Venda", saleItems)
             drawItemTable("Bonificação", bonusItems)
 

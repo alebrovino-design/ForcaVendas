@@ -19,14 +19,15 @@ class BonusConfigurationServiceTest {
 
     @Test
     fun cartBalanceCanBeNegativeWhenBonusExceedsBase() {
-        assertEquals(-200.0, BonusConfigurationService.calculateBonifiableAmount(100.0, 10000.0, 12.0, 10.0), 0.000001)
-        assertEquals(200.0, BonusConfigurationService.calculateBonifiableAmount(100.0, 10000.0, 8.0, 10.0), 0.000001)
-        assertEquals(0.0, BonusConfigurationService.calculateBonifiableAmount(100.0, 10000.0, 10.0, 10.0), 0.000001)
+        assertEquals(-200.0, BonusConfigurationService.calculateBonifiableAmount(10000.0, 1200.0, 10.0), 0.000001)
+        assertEquals(200.0, BonusConfigurationService.calculateBonifiableAmount(10000.0, 800.0, 10.0), 0.000001)
+        assertEquals(0.0, BonusConfigurationService.calculateBonifiableAmount(10000.0, 1000.0, 10.0), 0.000001)
     }
 
     @Test
-    fun cartBalanceUsesAverageSoldPrice() {
-        assertEquals(-150.0, BonusConfigurationService.calculateBonifiableAmount(100.0, 7500.0, 12.0, 10.0), 0.000001)
-        assertEquals(0.0, BonusConfigurationService.calculateBonifiableAmount(0.0, 0.0, 0.0, 10.0), 0.000001)
+    fun cartBalanceSubtractsActualValueOfBonifiedProducts() {
+        assertEquals(900.0, BonusConfigurationService.calculateBonifiableAmount(10000.0, 100.0, 10.0), 0.000001)
+        assertEquals(700.0, BonusConfigurationService.calculateBonifiableAmount(10000.0, 300.0, 10.0), 0.000001)
+        assertEquals(-100.0, BonusConfigurationService.calculateBonifiableAmount(0.0, 100.0, 10.0), 0.000001)
     }
 }
