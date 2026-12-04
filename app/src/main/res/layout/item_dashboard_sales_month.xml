@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/sales_month_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:tag="dashboard_primary"
+        android:textColor="@color/dashboard_text_light"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/sales_month_totals"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:tag="dashboard_secondary"
+        android:textColor="@color/dashboard_secondary_light"
+        android:textSize="11sp" />
+
+    <ProgressBar
+        android:id="@+id/sales_month_progress"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="12dp"
+        android:max="100"
+        android:progressTint="@color/achieved_blue" />
+</LinearLayout>

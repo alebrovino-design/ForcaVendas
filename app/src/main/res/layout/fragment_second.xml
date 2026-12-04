@@ -181,140 +181,49 @@
                 android:textColor="@color/dashboard_secondary_light"
                 android:textSize="13sp" />
 
-            <com.google.android.material.card.MaterialCardView
+            <FrameLayout
+                android:id="@+id/dashboard_content"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:tag="dashboard_surface"
-                app:cardBackgroundColor="@color/dashboard_surface_light"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="1dp"
-                app:strokeColor="@color/dashboard_stroke_light"
-                app:strokeWidth="1dp">
+                android:layout_height="440dp"
+                android:layout_marginTop="16dp" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:tag="dashboard_primary"
-                        android:text="@string/target_title"
-                        android:textColor="@color/dashboard_text_light"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/dashboard_home_button"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:text="Inicial"
+                    android:textAllCaps="false" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/dashboard_financial_button"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:text="Financeiro"
+                    android:textAllCaps="false" />
 
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:tag="dashboard_secondary"
-                            android:text="@string/target_label"
-                            android:textColor="@color/dashboard_secondary_light" />
-
-                        <TextView
-                            android:id="@+id/target_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:tag="dashboard_primary"
-                            android:text="Consultando..."
-                            android:textColor="@color/dashboard_text_light"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <ProgressBar
-                        android:id="@+id/target_progress"
-                        style="@android:style/Widget.ProgressBar.Horizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="12dp"
-                        android:layout_marginTop="8dp"
-                        android:max="100"
-                        android:progress="100"
-                        android:progressTint="@color/target_gray" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:tag="dashboard_secondary"
-                            android:text="@string/achieved_label"
-                            android:textColor="@color/dashboard_secondary_light" />
-
-                        <TextView
-                            android:id="@+id/achieved_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:tag="dashboard_accent"
-                            android:textColor="@color/dashboard_accent_light"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <ProgressBar
-                        android:id="@+id/achieved_progress"
-                        style="@android:style/Widget.ProgressBar.Horizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="12dp"
-                        android:layout_marginTop="8dp"
-                        android:max="100"
-                        android:progressTint="@color/achieved_blue" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:tag="dashboard_secondary"
-                            android:text="Projeção da meta"
-                            android:textColor="@color/dashboard_secondary_light" />
-
-                        <TextView
-                            android:id="@+id/projection_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:tag="dashboard_accent"
-                            android:textColor="@color/dashboard_accent_light"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <ProgressBar
-                        android:id="@+id/projection_progress"
-                        style="@android:style/Widget.ProgressBar.Horizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="12dp"
-                        android:layout_marginTop="8dp"
-                        android:max="100"
-                        android:progressTint="#FF9800" />
-
-                    <TextView
-                        android:id="@+id/projection_status"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:tag="dashboard_secondary"
-                        android:textColor="@color/dashboard_secondary_light"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/dashboard_sales_button"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:text="Faturamento"
+                    android:textAllCaps="false" />
+            </LinearLayout>
 
             <TextView
                 android:layout_width="wrap_content"

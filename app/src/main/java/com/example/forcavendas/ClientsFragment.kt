@@ -52,28 +52,45 @@ internal data class Client(
     val regionId: String
 )
 
-internal fun filterClients(clients: List<Client>, search: String): List<Client> {
+internal fun filterClients(
+    clients: List<Client>,
+    search: String,
+    financialStatus: String = "Todos"
+): List<Client> {
     val normalized = search.trim().lowercase()
-    if (normalized.isBlank()) return clients
     return clients.filter { client ->
         val address = client.address +
             client.addressNumber.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty() +
             client.neighborhood.takeIf { it.isNotBlank() }?.let { " - $it" }.orEmpty()
-        client.id.lowercase().contains(normalized) ||
+        val matchesSearch = normalized.isBlank() ||
+            client.id.lowercase().contains(normalized) ||
             client.companyId.lowercase().contains(normalized) ||
             client.cnpjCpf.lowercase().contains(normalized) ||
             client.fantasyName.lowercase().contains(normalized) ||
             client.reasonName.lowercase().contains(normalized) ||
             client.city.lowercase().contains(normalized) ||
             address.lowercase().contains(normalized)
+        val overdue = PortfolioOverdueService.parseAmount(client.overdueBalance) > 0.0
+        val matchesStatus = when (financialStatus) {
+            "Em atraso" -> overdue
+            "Em dia" -> !overdue
+            else -> true
+        }
+
+        matchesSearch && matchesStatus
     }
 }
+
+internal fun hasClientPhone(phone: String, mobile: String): Boolean =
+    phone.replace(Regex("\\D"), "").isNotBlank() ||
+        mobile.replace(Regex("\\D"), "").isNotBlank()
 
 class ClientsFragment : Fragment() {
     private var binding: FragmentClientsBinding? = null
     private var clients = listOf<Client>()
     private val searchHandler = Handler(Looper.getMainLooper())
     private var searchRunnable: Runnable? = null
+    private var financialFilter = "Todos"
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -88,6 +105,13 @@ class ClientsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding?.clientsBack?.setOnClickListener { findNavController().navigateUp() }
         binding?.clientsAdd?.setOnClickListener { showAddClientDialog() }
+        binding?.clientsFinancialFilter?.setSimpleItems(
+            arrayOf("Todos", "Em atraso", "Em dia")
+        )
+        binding?.clientsFinancialFilter?.setOnItemClickListener { _, _, position, _ ->
+            financialFilter = listOf("Todos", "Em atraso", "Em dia")[position]
+            updateClientList()
+        }
         binding?.clientsSearch?.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -95,7 +119,7 @@ class ClientsFragment : Fragment() {
                 val query = s?.toString().orEmpty()
                 searchRunnable = Runnable {
                     if (!isAdded) return@Runnable
-                    showClients(filterClients(clients, query))
+                    showClients(filterClients(clients, query, financialFilter))
                 }
                 searchHandler.postDelayed(searchRunnable!!, 180)
             }
@@ -107,7 +131,13 @@ class ClientsFragment : Fragment() {
     private fun loadClients() {
         binding?.clientsMessage?.visibility = View.GONE
         val preferences = requireContext().getSharedPreferences("forca_vendas", 0)
-        val cachedResponse = preferences.getString("clients_synced_json", null)
+        val currentUserId = preferences.getString("user_id", "").orEmpty()
+        val ownerUserId = preferences.getString("clients_synced_user_id", "").orEmpty()
+        val cachedResponse = if (ownerUserId == currentUserId) {
+            preferences.getString("clients_synced_json", null)
+        } else {
+            null
+        }
         if (cachedResponse.isNullOrBlank()) {
             binding?.clientsProgress?.visibility = View.VISIBLE
             binding?.clientsMessage?.visibility = View.VISIBLE
@@ -124,8 +154,9 @@ class ClientsFragment : Fragment() {
                     if (!isAdded) return@post
                     binding?.clientsProgress?.visibility = View.GONE
                     clients = loaded
-                    showClients(filterClients(clients, binding?.clientsSearch?.text?.toString().orEmpty()))
+                    updateClientList()
                 }
+
             } catch (_: Exception) {
                 Handler(Looper.getMainLooper()).post {
                     if (!isAdded) return@post
@@ -135,6 +166,16 @@ class ClientsFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun updateClientList() {
+        showClients(
+            filterClients(
+                clients,
+                binding?.clientsSearch?.text?.toString().orEmpty(),
+                financialFilter
+            )
+        )
     }
 
     private fun parseClients(response: String): List<Client> {
@@ -520,6 +561,16 @@ class ClientsFragment : Fragment() {
                 val razaoSocial = razao.text.toString().trim()
                 if (razaoSocial.isBlank()) {
                     Toast.makeText(requireContext(), "Informe a razão social.", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                if (!hasClientPhone(fone.text.toString(), celular.text.toString())) {
+                    Toast.makeText(
+                        requireContext(),
+                        "Informe pelo menos um telefone ou celular.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    fone.error = "Telefone ou celular obrigatório"
+                    celular.requestFocus()
                     return@setOnClickListener
                 }
 

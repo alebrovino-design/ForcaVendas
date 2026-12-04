@@ -1563,8 +1563,6 @@ class ClientProductsFragment : Fragment() {
         val dateFormatter = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
         val editingMobileId = editOrderMobileId.toLongOrNull()
         val mobileId = editingMobileId ?: run {
-            val mobileCodeFormatter =
-                java.text.SimpleDateFormat("ddMMHHmm", java.util.Locale("pt", "BR"))
             val usedMobileIds = mutableSetOf<Long>()
             for (index in 0 until drafts.length()) {
                 val existingOrder = drafts.optJSONObject(index)
@@ -1576,7 +1574,7 @@ class ClientProductsFragment : Fragment() {
             val calendar = java.util.Calendar.getInstance()
             var generated: Long
             do {
-                generated = mobileCodeFormatter.format(calendar.time).toLongOrNull() ?: 0L
+                generated = OrderMobileIdGenerator.format(calendar.time)
                 if (generated !in usedMobileIds) break
                 calendar.add(java.util.Calendar.MINUTE, 1)
             } while (true)

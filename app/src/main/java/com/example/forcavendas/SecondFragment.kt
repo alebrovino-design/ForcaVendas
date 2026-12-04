@@ -19,6 +19,11 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.card.MaterialCardView
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.ArrayAdapter
+import android.widget.Spinner
+import android.widget.LinearLayout
+import android.app.DatePickerDialog
+import org.json.JSONArray
 
 /**
  * A simple [Fragment] subclass as the second destination in the navigation.
@@ -26,6 +31,12 @@ import android.widget.TextView
 class SecondFragment : Fragment() {
 
     private var _binding: FragmentSecondBinding? = null
+    private lateinit var chartAdapter: DashboardChartAdapter
+    private var selectedDashboardPage = DashboardChartAdapter.PAGE_TARGET
+    private var salesClientFilter = ""
+    private var salesGroupFilter = ""
+    private var salesStartDate = ""
+    private var salesEndDate = ""
 
     // This property is only valid between onCreateView and
     // onDestroyView.
@@ -68,6 +79,22 @@ class SecondFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val preferences = requireContext().getSharedPreferences("forca_vendas", 0)
+        chartAdapter = DashboardChartAdapter(onSalesFilterClick = ::showSalesFilters)
+        binding.dashboardHomeButton.setOnClickListener {
+            showDashboardPage(DashboardChartAdapter.PAGE_TARGET)
+            val periodCalendar = Calendar.getInstance()
+            salesEndDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(periodCalendar.time)
+            periodCalendar.set(Calendar.DAY_OF_MONTH, 1)
+            salesStartDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(periodCalendar.time)
+        }
+        binding.dashboardFinancialButton.setOnClickListener {
+            showDashboardPage(DashboardChartAdapter.PAGE_OVERVIEW)
+        }
+        binding.dashboardSalesButton.setOnClickListener {
+            showDashboardPage(DashboardChartAdapter.PAGE_SALES)
+        }
+        showDashboardPage(DashboardChartAdapter.PAGE_TARGET)
+
         var darkMenu = preferences.getBoolean("dashboard_dark_mode", false)
         applyMenuAppearance(darkMenu)
         binding.menuThemeButton.setOnClickListener {
@@ -142,15 +169,8 @@ class SecondFragment : Fragment() {
         val month = SimpleDateFormat("yyyyMM", Locale.US).format(calendar.time)
 
         if (userId.isNullOrBlank()) {
-            binding.achievedValue.text = "Indisponível"
-            binding.projectionValue.text = "Indisponível"
-            binding.projectionStatus.text = "Código do representante não disponível."
+            showUnavailable("Código do representante não disponível.")
         } else {
-            binding.achievedValue.text = "Consultando..."
-            binding.projectionValue.text = "Consultando..."
-            binding.projectionStatus.text = "Consultando dados da meta..."
-            binding.targetValue.text = "Consultando..."
-
             TargetService.loadCached(requireContext(), userId, month)?.let { cached ->
                 showTarget(cached, elapsedDays, daysInMonth, isLocal = true)
             }
@@ -168,11 +188,7 @@ class SecondFragment : Fragment() {
                         if (!isAdded) return@runOnUiThread
                         val cached = TargetService.loadCached(requireContext(), userId, month)
                         if (cached == null) {
-                            binding.achievedValue.text = "Indisponível"
-                            binding.projectionValue.text = "Indisponível"
-                            binding.achievedProgress.progress = 0
-                            binding.projectionProgress.progress = 0
-                            binding.projectionStatus.text = "Não foi possível consultar os dados da meta."
+                            showUnavailable("Não foi possível consultar os dados da meta.")
                         } else {
                             showTarget(cached, elapsedDays, daysInMonth, isLocal = true)
                         }
@@ -234,6 +250,302 @@ class SecondFragment : Fragment() {
         applyTo(binding.root)
     }
 
+    private fun showDashboardPage(position: Int) {
+        selectedDashboardPage = position
+        chartAdapter.attach(binding.dashboardContent, position)
+        binding.dashboardHomeButton.alpha =
+            if (position == DashboardChartAdapter.PAGE_TARGET) 1f else 0.65f
+        binding.dashboardFinancialButton.alpha =
+            if (position == DashboardChartAdapter.PAGE_OVERVIEW) 1f else 0.65f
+        binding.dashboardSalesButton.alpha =
+            if (position == DashboardChartAdapter.PAGE_SALES) 1f else 0.65f
+        when (position) {
+            DashboardChartAdapter.PAGE_OVERVIEW -> loadPortfolioOverview()
+            DashboardChartAdapter.PAGE_SALES -> loadSalesOverview()
+        }
+        applyMenuAppearance(preferencesDarkMode())
+    }
+
+    private fun loadPortfolioOverview() {
+        val preferences = requireContext().getSharedPreferences("forca_vendas", 0)
+        val userId = preferences.getString("user_id", "").orEmpty()
+        val owner = preferences.getString("clients_synced_user_id", "").orEmpty()
+        val cached = if (owner == userId) {
+            preferences.getString("clients_synced_json", null)
+        } else {
+            null
+        }
+        if (userId.isBlank() || cached.isNullOrBlank()) {
+            chartAdapter.updateState {
+                copy(
+                    portfolioStatus = "Sincronize os clientes para consultar os atrasos.",
+                    overdueAmount = "Indisponível",
+                    overdueClients = "Indisponível",
+                    portfolioImpact = "Indisponível"
+                )
+            }
+            return
+        }
+        thread {
+            try {
+                val summary = PortfolioOverdueService.summarize(cached)
+                activity?.runOnUiThread {
+                    if (!isAdded || selectedDashboardPage != DashboardChartAdapter.PAGE_OVERVIEW) {
+                        return@runOnUiThread
+                    }
+                    val money = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
+                    chartAdapter.updateState {
+                        copy(
+                            portfolioStatus =
+                                "Base: ${summary.totalClients} clientes sincronizados.",
+                            overdueAmount = money.format(summary.overdueAmount),
+                            overdueClients =
+                                "${summary.overdueClients} de ${summary.totalClients}",
+                            overdueClientPercent = summary.overdueClientPercent,
+                            overdueClientProgress = summary.overdueClientPercent,
+                            portfolioImpactPercent = summary.impactPercent,
+                            portfolioImpact =
+                                "${summary.impactPercent}% de ${money.format(summary.openAmount)}"
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+                activity?.runOnUiThread {
+                    if (!isAdded) return@runOnUiThread
+                    chartAdapter.updateState {
+                        copy(
+                            portfolioStatus = "Não foi possível calcular os atrasos.",
+                            overdueAmount = "Indisponível",
+                            overdueClients = "Indisponível",
+                            portfolioImpact = "Indisponível"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun loadSalesOverview() {
+        val preferences = requireContext().getSharedPreferences("forca_vendas", 0)
+        val userId = preferences.getString("user_id", "").orEmpty()
+        val owner = preferences.getString("clients_synced_user_id", "").orEmpty()
+        val clientsJson = if (owner == userId) {
+            preferences.getString("clients_synced_json", "[]").orEmpty()
+        } else {
+            "[]"
+        }
+        val clients = parseClients(clientsJson)
+        val allowedIds = clients.mapTo(mutableSetOf()) { it.first }
+        val appContext = requireContext().applicationContext
+        thread {
+            try {
+                val sales = SalesSummaryService.fromOrders(
+                    ERPOrderLocalRepository(appContext).loadAll()
+                )
+                val periodResult = SalesSummaryService.summarizePeriod(
+                    sales,
+                    allowedIds,
+                    salesStartDate,
+                    salesEndDate,
+                    salesClientFilter.ifBlank { null },
+                    salesGroupFilter.ifBlank { null }
+                )
+                val chartResult = SalesSummaryService.summarize(
+                    sales,
+                    allowedIds,
+                    salesClientFilter.ifBlank { null },
+                    salesGroupFilter.ifBlank { null },
+                    3
+                )
+                activity?.runOnUiThread {
+                    if (!isAdded || selectedDashboardPage != DashboardChartAdapter.PAGE_SALES) {
+                        return@runOnUiThread
+                    }
+                    val money = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
+                    val weight = NumberFormat.getNumberInstance(Locale("pt", "BR")).apply {
+                        minimumFractionDigits = 2
+                        maximumFractionDigits = 2
+                    }
+                    val days = SalesSummaryService.inclusiveDays(
+                        salesStartDate,
+                        salesEndDate
+                    ).coerceAtLeast(1)
+                    val averageWeight = periodResult.totalWeight / days
+                    val averageValue = periodResult.totalValue / days
+                    val clientName = clients.firstOrNull { it.first == salesClientFilter }?.second
+                        ?: if (salesClientFilter.isBlank()) "Todos os clientes" else "Cliente filtrado"
+                    val groupName = parseGroups()
+                        .firstOrNull { it.first == salesGroupFilter }?.second
+                        ?: if (salesGroupFilter.isBlank()) "Todos os grupos" else "Grupo filtrado"
+                    chartAdapter.updateState {
+                        copy(
+                            salesFilter =
+                                "$groupName • $clientName • " +
+                                    "${formatFilterDate(salesStartDate)} a ${formatFilterDate(salesEndDate)}",
+                            salesWeight =
+                                "${weight.format(periodResult.totalWeight)} kg • " +
+                                    "${weight.format(averageWeight)} kg/dia",
+                            salesValue =
+                                "${money.format(periodResult.totalValue)} • " +
+                                    "${money.format(averageValue)}/dia",
+                            salesMonths = chartResult.months,
+                            salesMaxValue =
+                                chartResult.months.maxOfOrNull { it.value } ?: 0.0
+                        )
+                    }
+                    applyMenuAppearance(preferencesDarkMode())
+                }
+            } catch (_: Exception) {
+                activity?.runOnUiThread {
+                    if (!isAdded) return@runOnUiThread
+                    chartAdapter.updateState {
+                        copy(
+                            salesWeight = "Indisponível",
+                            salesValue = "Indisponível",
+                            salesFilter = "Não foi possível consultar as vendas."
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showSalesFilters() {
+        val preferences = requireContext().getSharedPreferences("forca_vendas", 0)
+        val userId = preferences.getString("user_id", "").orEmpty()
+        val owner = preferences.getString("clients_synced_user_id", "").orEmpty()
+        val clients = if (owner == userId) {
+            parseClients(preferences.getString("clients_synced_json", "[]").orEmpty())
+        } else {
+            emptyList()
+        }
+        val groups = parseGroups()
+        val groupItems = listOf("" to "Todos os grupos") + groups
+        val clientItems = listOf("" to "Todos os clientes") + clients
+        val groupSpinner = filterSpinner(groupItems, salesGroupFilter)
+        val clientSpinner = filterSpinner(clientItems, salesClientFilter)
+        var selectedStart = salesStartDate
+        var selectedEnd = salesEndDate
+        val periodButton = com.google.android.material.button.MaterialButton(requireContext()).apply {
+            text = "Selecionar período\n${formatFilterDate(selectedStart)} a ${formatFilterDate(selectedEnd)}"
+            isAllCaps = false
+            cornerRadius = (10 * resources.displayMetrics.density).toInt()
+            setOnClickListener {
+                pickDate(selectedStart) { selected ->
+                    selectedStart = selected
+                    pickDate(selectedEnd) { end ->
+                        selectedEnd = end
+                        text = "Selecionar período\n" +
+                            "${formatFilterDate(selectedStart)} a ${formatFilterDate(selectedEnd)}"
+                    }
+                }
+            }
+        }
+        val content = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            val padding = (16 * resources.displayMetrics.density).toInt()
+            setPadding(padding, padding, padding, 0)
+            addView(filterLabel("Grupo de produto"))
+            addView(groupSpinner)
+            addView(filterLabel("Cliente"))
+            addView(clientSpinner)
+            addView(filterLabel("Período"))
+            addView(periodButton)
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Filtrar faturamento")
+            .setView(content)
+            .setNegativeButton("Cancelar", null)
+            .setNeutralButton("Limpar") { _, _ ->
+                salesGroupFilter = ""
+                salesClientFilter = ""
+                val calendar = Calendar.getInstance()
+                salesEndDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+                calendar.set(Calendar.DAY_OF_MONTH, 1)
+                salesStartDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+                loadSalesOverview()
+            }
+            .setPositiveButton("Aplicar") { _, _ ->
+                salesGroupFilter = groupItems[groupSpinner.selectedItemPosition].first
+                salesClientFilter = clientItems[clientSpinner.selectedItemPosition].first
+                if (selectedStart > selectedEnd) {
+                    android.widget.Toast.makeText(
+                        requireContext(),
+                        "A data inicial deve ser anterior à data final.",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    return@setPositiveButton
+                }
+                salesStartDate = selectedStart
+                salesEndDate = selectedEnd
+                loadSalesOverview()
+            }
+            .show()
+    }
+
+    private fun pickDate(selected: String, onSelected: (String) -> Unit) {
+        val calendar = Calendar.getInstance()
+        runCatching {
+            SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(selected)?.let { calendar.time = it }
+        }
+        DatePickerDialog(
+            requireContext(),
+            { _, year, month, day ->
+                calendar.set(year, month, day)
+                onSelected(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time))
+            },
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH),
+            calendar.get(Calendar.DAY_OF_MONTH)
+        ).show()
+    }
+
+    private fun formatFilterDate(value: String): String = runCatching {
+        val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(value)!!
+        SimpleDateFormat("dd/MM/yyyy", Locale("pt", "BR")).format(parsed)
+    }.getOrDefault(value)
+
+    private fun filterSpinner(items: List<Pair<String, String>>, selected: String): Spinner =
+        Spinner(requireContext()).apply {
+            adapter = ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_spinner_dropdown_item,
+                items.map { it.second }
+            )
+            setSelection(items.indexOfFirst { it.first == selected }.coerceAtLeast(0))
+        }
+
+    private fun filterLabel(label: String): TextView = TextView(requireContext()).apply {
+        text = label
+        textSize = 12f
+        setPadding(0, (10 * resources.displayMetrics.density).toInt(), 0, 0)
+    }
+
+    private fun parseClients(json: String): List<Pair<String, String>> = try {
+        val array = JSONArray(json)
+        (0 until array.length()).mapNotNull { index ->
+            array.optJSONObject(index)?.let { client ->
+                val id = client.optString("EntidadeId").trim()
+                val name = client.optString("EntidadeNomeFantasia").trim()
+                    .ifBlank { client.optString("EntidadeNomeRazao").trim() }
+                if (id.isBlank()) null else id to name.ifBlank { id }
+            }
+        }.distinctBy { it.first }.sortedBy { it.second }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    private fun parseGroups(): List<Pair<String, String>> {
+        val groups = ProductGroupService.load(requireContext())
+        return (0 until groups.length()).mapNotNull { index ->
+            groups.optJSONObject(index)?.let { group ->
+                val id = group.optString("GrupoProdutoId").trim()
+                val name = group.optString("GrupoProdutoDescricao").trim()
+                if (id.isBlank()) null else id to name.ifBlank { id }
+            }
+        }.sortedBy { it.second }
+    }
+
     private fun showAvatar(uri: Uri) {
         try {
             binding.menuAvatarPhoto.setImageURI(uri)
@@ -271,31 +583,48 @@ class SecondFragment : Fragment() {
             maximumFractionDigits = 3
             isGroupingUsed = true
         }
-
-        binding.targetProgress.progress = 100
-        binding.targetValue.text = "${formatter.format(targetData.target)} kg"
-        binding.achievedProgress.progress = achievedPercent.coerceAtMost(100)
-        binding.achievedValue.text =
-            "$achievedPercent%  •  ${formatter.format(targetData.achieved)} kg"
-        binding.projectionProgress.progress = projectedPercent.coerceAtMost(100)
-        binding.projectionValue.text = "$projectedPercent%"
-
-        if (projectedPercent >= 100) {
-            binding.projectionProgress.progressTintList =
-                android.content.res.ColorStateList.valueOf(
-                    resources.getColor(R.color.achieved_blue, requireContext().theme)
-                )
-            binding.projectionStatus.text =
-                "Previsão positiva: o ritmo atual pode atingir ou superar a meta." +
-                    if (isLocal) " Dados sincronizados localmente." else ""
+        val projectionPositive = projectedPercent >= 100
+        val status = if (projectionPositive) {
+            "Previsão positiva: o ritmo atual pode atingir ou superar a meta."
         } else {
-            binding.projectionProgress.progressTintList =
-                android.content.res.ColorStateList.valueOf(0xFFE53935.toInt())
-            binding.projectionStatus.text =
-                "Previsão de não atingir a meta pelo ritmo atual (${elapsedDays}/${daysInMonth} dias do mês)." +
-                    if (isLocal) " Dados sincronizados localmente." else ""
+            "Previsão de não atingir a meta pelo ritmo atual " +
+                "(${elapsedDays}/${daysInMonth} dias do mês)."
+        } + if (isLocal) " Dados sincronizados localmente." else ""
+        val achievedProgress = achievedPercent.coerceIn(0, 100)
+
+        chartAdapter.updateState {
+            copy(
+                targetText = "${formatter.format(targetData.target)} kg",
+                achievedText =
+                    "$achievedPercent%  •  ${formatter.format(targetData.achieved)} kg",
+                projectionText = "$projectedPercent%",
+                projectionStatus = status,
+                achievedPercent = achievedPercent,
+                achievedProgress = achievedProgress,
+                projectionProgress = projectedPercent.coerceIn(0, 100),
+                projectionPositive = projectionPositive
+            )
+        }
+        view?.post { applyMenuAppearance(preferencesDarkMode()) }
+    }
+
+    private fun showUnavailable(message: String) {
+        chartAdapter.updateState {
+            copy(
+                targetText = "Indisponível",
+                achievedText = "Indisponível",
+                projectionText = "Indisponível",
+                projectionStatus = message,
+                achievedProgress = 0,
+                projectionProgress = 0,
+                projectionPositive = false
+            )
         }
     }
+
+    private fun preferencesDarkMode(): Boolean =
+        requireContext().getSharedPreferences("forca_vendas", 0)
+            .getBoolean("dashboard_dark_mode", false)
 
     override fun onDestroyView() {
         super.onDestroyView()

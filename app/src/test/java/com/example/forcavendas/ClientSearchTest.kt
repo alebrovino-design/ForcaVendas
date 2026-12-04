@@ -37,4 +37,21 @@ class ClientSearchTest {
         }
         assertEquals(emptyList<Client>(), filterClients(listOf(client), "Campinas"))
     }
+
+    @Test
+    fun filtersClientsByOverdueStatus() {
+        val overdue = client.copy(overdueBalance = "1.250,50")
+        val clients = listOf(client, overdue)
+
+        assertEquals(clients, filterClients(clients, "", "Todos"))
+        assertEquals(listOf(overdue), filterClients(clients, "", "Em atraso"))
+        assertEquals(listOf(client), filterClients(clients, "", "Em dia"))
+    }
+
+    @Test
+    fun requiresAtLeastOnePhoneNumber() {
+        assertEquals(false, hasClientPhone("", ""))
+        assertEquals(true, hasClientPhone("(11) 3456-7890", ""))
+        assertEquals(true, hasClientPhone("", "(11) 99876-5432"))
+    }
 }

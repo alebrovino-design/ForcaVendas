@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:tag="dashboard_surface"
+    app:cardBackgroundColor="@color/dashboard_surface_light"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="1dp"
+    app:strokeColor="@color/dashboard_stroke_light"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:tag="dashboard_primary"
+            android:text="Clientes em atraso"
+            android:textColor="@color/dashboard_text_light"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/overview_percent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center"
+            android:tag="dashboard_primary"
+            android:text="0% dos clientes"
+            android:textColor="@color/dashboard_text_light"
+            android:textSize="27sp"
+            android:textStyle="bold" />
+
+        <ProgressBar
+            android:id="@+id/overview_progress"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="18dp"
+            android:layout_marginTop="8dp"
+            android:max="100"
+            android:progressTint="@color/financial_red" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:tag="dashboard_secondary"
+                    android:text="Valor total em atraso"
+                    android:textColor="@color/dashboard_secondary_light"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/overview_overdue_amount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:tag="dashboard_accent"
+                    android:textColor="@color/dashboard_accent_light"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:tag="dashboard_secondary"
+                    android:text="Clientes em atraso"
+                    android:textColor="@color/dashboard_secondary_light"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/overview_overdue_clients"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:tag="dashboard_primary"
+                    android:textColor="@color/dashboard_text_light"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:tag="dashboard_secondary"
+            android:text="Impacto na carteira em aberto"
+            android:textColor="@color/dashboard_secondary_light"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/overview_impact_percent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:tag="dashboard_primary"
+            android:textColor="@color/dashboard_text_light"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <ProgressBar
+            android:id="@+id/overview_impact_progress"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="10dp"
+            android:layout_marginTop="6dp"
+            android:max="100"
+            android:progressTint="@color/financial_red" />
+
+        <TextView
+            android:id="@+id/overview_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:tag="dashboard_secondary"
+            android:text="Consultando clientes..."
+            android:textColor="@color/dashboard_secondary_light"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

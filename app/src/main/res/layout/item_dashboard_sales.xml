@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:tag="dashboard_surface"
+    app:cardBackgroundColor="@color/dashboard_surface_light"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="1dp"
+    app:strokeColor="@color/dashboard_stroke_light"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:tag="dashboard_primary"
+            android:text="Faturamento"
+            android:textColor="@color/dashboard_text_light"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/sales_filter_summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:tag="dashboard_secondary"
+            android:text="Últimos 3 meses"
+            android:textColor="@color/dashboard_secondary_light"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/sales_total_weight"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:tag="dashboard_accent"
+            android:text="Consultando..."
+            android:textColor="@color/dashboard_accent_light"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/sales_total_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:tag="dashboard_primary"
+            android:text="Consultando..."
+            android:textColor="@color/dashboard_text_light"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/sales_filter_button"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="12dp"
+            android:background="@color/button_light_blue"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center"
+            android:text="Filtrar faturamento"
+            android:textColor="@color/dashboard_text_light"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:tag="dashboard_secondary"
+            android:text="Comparativo dos últimos 3 meses"
+            android:textColor="@color/dashboard_secondary_light"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical">
+
+            <TextView android:id="@+id/sales_month_1_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:tag="dashboard_primary" android:textColor="@color/dashboard_text_light" android:textStyle="bold" />
+            <TextView android:id="@+id/sales_month_1_totals" android:layout_width="wrap_content" android:layout_height="wrap_content" android:tag="dashboard_secondary" android:textColor="@color/dashboard_secondary_light" android:textSize="11sp" />
+            <ProgressBar android:id="@+id/sales_month_1_progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="10dp" android:max="100" android:progressTint="@color/achieved_blue" />
+
+            <TextView android:id="@+id/sales_month_2_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:tag="dashboard_primary" android:textColor="@color/dashboard_text_light" android:textStyle="bold" />
+            <TextView android:id="@+id/sales_month_2_totals" android:layout_width="wrap_content" android:layout_height="wrap_content" android:tag="dashboard_secondary" android:textColor="@color/dashboard_secondary_light" android:textSize="11sp" />
+            <ProgressBar android:id="@+id/sales_month_2_progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="10dp" android:max="100" android:progressTint="@color/achieved_blue" />
+
+            <TextView android:id="@+id/sales_month_3_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:tag="dashboard_primary" android:textColor="@color/dashboard_text_light" android:textStyle="bold" />
+            <TextView android:id="@+id/sales_month_3_totals" android:layout_width="wrap_content" android:layout_height="wrap_content" android:tag="dashboard_secondary" android:textColor="@color/dashboard_secondary_light" android:textSize="11sp" />
+            <ProgressBar android:id="@+id/sales_month_3_progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="10dp" android:max="100" android:progressTint="@color/achieved_blue" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

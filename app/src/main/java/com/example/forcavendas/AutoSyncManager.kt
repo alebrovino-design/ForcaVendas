@@ -63,6 +63,7 @@ object AutoSyncManager {
             .putString("clients_synced_json", response)
             .putInt("clients_synced_count", clients.length())
             .putLong("clients_synced_at", System.currentTimeMillis())
+            .putString("clients_synced_user_id", userId)
             .apply()
     }
 

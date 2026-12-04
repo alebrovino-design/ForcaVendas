@@ -43,6 +43,7 @@ object SessionManager {
             .remove("clients_synced_json")
             .remove("clients_synced_count")
             .remove("clients_synced_at")
+            .remove("clients_synced_user_id")
             .remove("financial_synced_json")
             .remove("financial_synced_count")
             .remove("financial_synced_at")
